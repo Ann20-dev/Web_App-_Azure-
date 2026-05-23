@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Azure DevOps Web App</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <section class="status-panel">
+        <p class="eyebrow">Containerized deployment</p>
+        <h1>Azure DevOps Web App</h1>
+        <p class="lede">
+          A simple Node.js application built into a Docker image, pushed to Azure Container Registry,
+          and deployed automatically to Azure App Service.
+        </p>
+        <div class="actions">
+          <a class="button primary" href="/api/health">Health endpoint</a>
+          <a class="button secondary" href="https://learn.microsoft.com/azure/devops/pipelines/" target="_blank" rel="noreferrer">Azure Pipelines</a>
+        </div>
+      </section>
+
+      <section class="pipeline" aria-label="Deployment pipeline">
+        <article>
+          <span>01</span>
+          <h2>GitHub</h2>
+          <p>Code changes trigger the Azure Pipeline.</p>
+        </article>
+        <article>
+          <span>02</span>
+          <h2>Docker</h2>
+          <p>The app is built into a versioned container image.</p>
+        </article>
+        <article>
+          <span>03</span>
+          <h2>ACR</h2>
+          <p>The image is pushed to Azure Container Registry.</p>
+        </article>
+        <article>
+          <span>04</span>
+          <h2>App Service</h2>
+          <p>Azure App Service pulls and runs the latest image.</p>
+        </article>
+      </section>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>

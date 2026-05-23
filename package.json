@@ -1,0 +1,25 @@
+{
+  "name": "azure-devops-web-app",
+  "version": "1.0.0",
+  "description": "Simple containerized web app deployed with Azure DevOps, Azure Container Registry, and Azure App Service.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --check src/server.js"
+  },
+  "keywords": [
+    "azure",
+    "devops",
+    "docker",
+    "express"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

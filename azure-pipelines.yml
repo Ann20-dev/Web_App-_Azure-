@@ -1,0 +1,103 @@
+trigger:
+  branches:
+    include:
+      - main
+
+variables:
+  azureSubscription: 'YOUR-AZURE-SERVICE-CONNECTION'
+  acrServiceConnection: 'YOUR-ACR-SERVICE-CONNECTION'
+  containerRegistry: 'YOUR_ACR_NAME.azurecr.io'
+  imageRepository: 'azure-devops-web-app'
+  dockerfilePath: '$(Build.SourcesDirectory)/Dockerfile'
+  tag: '$(Build.BuildId)'
+  appName: 'YOUR-AZURE-WEB-APP-NAME'
+  appUrl: 'https://YOUR-AZURE-WEB-APP-NAME.azurewebsites.net'
+  vmImageName: 'ubuntu-latest'
+
+stages:
+  - stage: Build
+    displayName: Build and push image
+    jobs:
+      - job: Build
+        displayName: Build Docker image
+        pool:
+          vmImage: $(vmImageName)
+        steps:
+          - task: NodeTool@0
+            displayName: Use Node.js 20
+            inputs:
+              versionSpec: '20.x'
+
+          - script: npm install
+            displayName: Install dependencies
+
+          - script: npm test
+            displayName: Run application validation
+
+          - task: Docker@2
+            displayName: Build and push to ACR
+            inputs:
+              command: buildAndPush
+              repository: $(imageRepository)
+              dockerfile: $(dockerfilePath)
+              containerRegistry: $(acrServiceConnection)
+              tags: |
+                $(tag)
+                latest
+
+  - stage: Deploy
+    displayName: Deploy to Azure App Service
+    dependsOn: Build
+    condition: succeeded()
+    jobs:
+      - deployment: Deploy
+        displayName: Deploy container
+        environment: production
+        pool:
+          vmImage: $(vmImageName)
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: AzureAppServiceSettings@1
+                  displayName: Configure App Service container port
+                  inputs:
+                    azureSubscription: $(azureSubscription)
+                    appName: $(appName)
+                    appSettings: |
+                      [
+                        {
+                          "name": "WEBSITES_PORT",
+                          "value": "3000",
+                          "slotSetting": false
+                        }
+                      ]
+
+                - task: AzureWebAppContainer@1
+                  displayName: Deploy image to Web App
+                  inputs:
+                    azureSubscription: $(azureSubscription)
+                    appName: $(appName)
+                    containers: $(containerRegistry)/$(imageRepository):$(tag)
+
+                - pwsh: |
+                    $healthUrl = "$(appUrl)/api/health"
+                    Write-Host "Checking deployed app health at $healthUrl"
+
+                    for ($attempt = 1; $attempt -le 12; $attempt++) {
+                      try {
+                        $response = Invoke-RestMethod -Uri $healthUrl -TimeoutSec 10
+                        if ($response.status -eq "ok") {
+                          Write-Host "Deployment health check passed."
+                          exit 0
+                        }
+                      } catch {
+                        Write-Host "Health check attempt $attempt failed. Waiting before retry..."
+                      }
+
+                      Start-Sleep -Seconds 10
+                    }
+
+                    Write-Error "Deployment health check failed after multiple attempts."
+                    exit 1
+                  displayName: Monitor deployment health
